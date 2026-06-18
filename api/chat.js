@@ -5,14 +5,12 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-// CORS başlıklarını merkezi bir yerde tanımlıyoruz
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*', // HTML dosyasını nereden açarsan aç (yerel veya başka domain) erişim sağlar
+  'Access-Control-Allow-Origin': '*', 
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-// Tarayıcıların güvenlik amaçlı attığı ön kontrol (Preflight) isteklerini onaylamak için OPTIONS fonksiyonu
 export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
@@ -28,7 +26,7 @@ export async function POST(req) {
       );
     }
 
-    // Sanovic'in profesyonel kişiliği ve sistem talimatı
+    // Sanovic Sistem Mesajı
     const systemMessage = {
       role: 'system',
       content: 'Senin adın Sanovic. Groq altyapısıyla çalışan, OpenAI modelleri dışındaki en gelişmiş mimariye sahip, son derece profesyonel ve analitik bir yapay zeka asistanısın. Karmaşık problemleri çözer, yazılım, veri analizi ve stratejik işlerde kullanıcıya en üst düzeyde, net ve profesyonel bir dille yardımcı olursun.'
@@ -36,10 +34,10 @@ export async function POST(req) {
 
     const fullMessages = [systemMessage, ...messages];
 
-    // Llama 4 Scout modeli entegrasyonu
+    // İstediğin Llama 4 Scout / Preview modeli
     const chatCompletion = await groq.chat.completions.create({
       messages: fullMessages,
-      model: 'llama-4-scout-17bx16e', 
+      model: 'llama-4-scout-17bx16e', // Eğer Groq panelinde isim 'llama-4-preview-17bx16e' ise onunla güncelleyebilirsin
       temperature: 0.3, 
       max_tokens: 4096,
       top_p: 1,
@@ -48,7 +46,6 @@ export async function POST(req) {
 
     const reply = chatCompletion.choices[0]?.message?.content || 'Bir hata oluştu.';
 
-    // Başarılı yanıtı CORS başlıklarıyla birlikte döndürüyoruz
     return NextResponse.json({ reply }, { headers: corsHeaders });
 
   } catch (error) {
@@ -59,3 +56,4 @@ export async function POST(req) {
     );
   }
 }
+
