@@ -51,5 +51,5 @@ app.post('/chat', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Jarvis Backend ${PORT} portunda hazır!`));
+app.listen(PORT, () => console.log(`Sanovic Backend ${PORT} portunda hazır!`));
 

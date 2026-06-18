@@ -1,7 +1,7 @@
 {
-  "name": "jarvis-backend",
+  "name": "sanovic-backend",
   "version": "1.0.0",
-  "description": "Jarvis API Sunucusu",
+  "description": "Sanovic API Sunucusu",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
