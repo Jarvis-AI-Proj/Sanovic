@@ -1,91 +1,61 @@
-// music.js
+import { NextResponse } from 'next/server';
+import { Groq } from 'groq-sdk';
 
-// TODO: Vercel'e yüklemeden önce veya yerelde çalışırken tokenını buraya yapıştır.
-const DISCOGS_TOKEN = 'SENİN_DISCOGS_TOKENIN'; 
-const BASE_URL = 'https://api.discogs.com';
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
+});
 
-/**
- * İsme göre sanatçı araması yapar ve ilk bulduğu sanatçının bilgilerini döner.
- * @param {string} artistName - Aranacak sanatçının adı (Örn: "Duman")
- */
-async function searchArtist(artistName) {
-    const url = `${BASE_URL}/database/search?q=${encodeURIComponent(artistName)}&type=artist`;
-    
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Discogs token=${DISCOGS_TOKEN}`,
-                'User-Agent': 'UltimateMeteorStudiosMusicApp/1.0'
-            }
-        });
+// CORS başlıklarını merkezi bir yerde tanımlıyoruz
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*', // HTML dosyasını nereden açarsan aç (yerel veya başka domain) erişim sağlar
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
 
-        if (!response.ok) {
-            throw new Error(`Discogs API Hatası: ${response.status}`);
-        }
-
-        const data = await response.json();
-        
-        if (data.results && data.results.length > 0) {
-            // İlk sonucu döndürüyoruz (En yüksek eşleşme)
-            return {
-                id: data.results[0].id,
-                name: data.results[0].title,
-                image: data.results[0].cover_image,
-                resource_url: data.results[0].resource_url
-            };
-        }
-        
-        console.log("Sanatçı bulunamadı.");
-        return null;
-
-    } catch (error) {
-        console.error("Sanatçı aranırken hata oluştu:", error);
-        return null;
-    }
+// Tarayıcıların güvenlik amaçlı attığı ön kontrol (Preflight) isteklerini onaylamak için OPTIONS fonksiyonu
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders });
 }
 
-/**
- * Sanatçının ID'sini kullanarak albümlerini ve hit parçalarını listeler.
- * @param {number} artistId - Sanatçının Discogs üzerindeki benzersiz ID'si
- */
-async function getArtistReleases(artistId) {
-    const url = `${BASE_URL}/artists/${artistId}/releases?sort=year&sort_order=desc`;
-    
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Discogs token=${DISCOGS_TOKEN}`,
-                'User-Agent': 'UltimateMeteorStudiosMusicApp/1.0'
-            }
-        });
+export async function POST(req) {
+  try {
+    const { messages } = await req.json();
 
-        if (!response.ok) {
-            throw new Error(`Discogs API Hatası: ${response.status}`);
-        }
-
-        const data = await response.json();
-        return data.releases; // Albüm listesini döner
-
-    } catch (error) {
-        console.error("Albümler çekilirken hata oluştu:", error);
-        return null;
+    if (!messages || !Array.isArray(messages)) {
+      return NextResponse.json(
+        { error: 'Geçersiz veya eksik mesaj formatı.' },
+        { status: 400, headers: corsHeaders }
+      );
     }
-}
 
-// HTML dosmanda veya ana scriptinde şu şekilde çağırıp test edebilirsin:
-/*
-async function testUygulamasi() {
-    const sanatci = await searchArtist("Barış Manço");
-    if (sanatci) {
-        console.log("Bulunan Sanatçı:", sanatci.name);
-        console.log("Görsel URL:", sanatci.image);
-        
-        console.log("Albümleri getiriliyor...");
-        const albumler = await getArtistReleases(sanatci.id);
-        console.log("Son Albümleri:", albumler.slice(0, 5)); // İlk 5 albümü basar
-    }
+    // Sanovic'in profesyonel kişiliği ve sistem talimatı
+    const systemMessage = {
+      role: 'system',
+      content: 'Senin adın Sanovic. Groq altyapısıyla çalışan, OpenAI modelleri dışındaki en gelişmiş mimariye sahip, son derece profesyonel ve analitik bir yapay zeka asistanısın. Karmaşık problemleri çözer, yazılım, veri analizi ve stratejik işlerde kullanıcıya en üst düzeyde, net ve profesyonel bir dille yardımcı olursun.'
+    };
+
+    const fullMessages = [systemMessage, ...messages];
+
+    // Llama 4 Scout modeli entegrasyonu
+    const chatCompletion = await groq.chat.completions.create({
+      messages: fullMessages,
+      model: 'llama-4-scout-17bx16e', 
+      temperature: 0.3, 
+      max_tokens: 4096,
+      top_p: 1,
+      stream: false, 
+    });
+
+    const reply = chatCompletion.choices[0]?.message?.content || 'Bir hata oluştu.';
+
+    // Başarılı yanıtı CORS başlıklarıyla birlikte döndürüyoruz
+    return NextResponse.json({ reply }, { headers: corsHeaders });
+
+  } catch (error) {
+    console.error('Sanovic AI Hatası (Chat.js):', error);
+    return NextResponse.json(
+      { error: 'Sunucu tarafında bir hata meydana geldi.' },
+      { status: 500, headers: corsHeaders }
+    );
+  }
 }
-testUygulamasi();
-*/
